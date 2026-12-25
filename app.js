@@ -796,7 +796,7 @@ const F_KEY='famille-plis';try{S.fold=JSON.parse(localStorage.getItem(F_KEY))}ca
 const yrow=(t,y,txt,a,body,est)=>{const o=body&&S.fold[t+':'+y];return`<button class="row" ${body?`data-a="m_fold:${t}:${y}" aria-expanded="${!!o}"`:'disabled'} style="width:100%;padding:0;gap:8px;min-height:52px;border-bottom:1px solid #f0e6d3;text-align:left;font-size:15px;font-weight:600;color:inherit;opacity:1"><b style="width:72px;font-size:17px">${y}</b><span style="flex:1;font-size:14px">${txt}</span><b style="white-space:nowrap">${est?'≈ ':''}${eur(Math.round(a*100)/100)}</b><span style="width:48px;flex:none;display:flex;justify-content:center">${body?`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2b2240" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" style="transform:rotate(${o?180:0}deg)"><path d="M5 9l7 7 7-7"/></svg>`:''}</span></button>${o?`<div style="background:#f7f5fb;margin:0 -8px;padding:0 8px;border-radius:0 0 14px 14px">${body}</div>`:''}`};
 const ybox=(L,foot)=>`<div class="card" style="padding-top:6px;padding-bottom:6px">${L.join('')}${foot?`<div class="sm" style="padding:6px 0">${foot}</div>`:''}</div>`;
 function ordList(){const Y=[...new Set([...MY('ord'),...Object.keys(ORD_AN)])].sort().reverse();
- return ybox(Y.map(y=>{const L=ml('ord',y);return yrow('ord',y,L.length?L.length+' facture'+(L.length>1?'s':''):'total seul',L.length?mt('ord',y):ORD_AN[y],L.length?L.map(mline).join(''):'')}),'')}
+ return ybox(Y.map(y=>{const L=ml('ord',y);return yrow('ord',y,L.length?L.length+' facture'+(L.length>1?'s':''):'total seul',L.length?mt('ord',y):ORD_AN[y]||0,L.length?L.map(mline).join(''):'')}),'')}
 function elecList(){return ybox(MY('elec').map(y=>{const L=ml('elec',y);return yrow('elec',y,L.length+' paiement'+(L.length>1?'s':''),mt('elec',y),L.map(mline).join(''),0)}),'Chaque année commence en décembre : 11 mensualités, puis la régularisation en novembre. Le total est celui de ta facture EDF, au centime. ≈ : total exact, répartition estimée.')}
 function mcols(x){const [Y,M,D]=x.d.split('-'),mo=MN[+M-1],jm=+D+' '+mo;
  if(x.t==='eau')return[Y,(x.m3||'—')+' m³',''];
@@ -1121,7 +1121,7 @@ S.tz={};S.td={};
 const tdN=d=>Math.round((Date.parse(d)-Date.parse(TODAY))/864e5),tdLv=d=>{if(!d)return 3;const n=tdN(d);return n<0?0:n===0?1:n<=7?2:3},tdMine=x=>x.who.includes(S.who);
 const evTodo=()=>{const xe=S.xe,O=[];S.events.filter(e=>e.d&&seeEv(e)).forEach(e=>{const y=yearly(e)?cy(e):e.y||String(CK.y),d=y+'-'+e.d,n=tdN(d);if(n<0||n>60)return;S.xe=e.id;const g=S.gifts.filter(x=>x.ev===e.id&&x.y===y&&x.dir==='off'&&x.st==='idee'&&seeG(x)&&!hidden(x)).length,l=S.todo.filter(x=>x.ev===e.id&&x.y===y&&!x.ok&&see(x)).length,q=(k,t,m,xt)=>O.push({k:'ev'+k+e.id+y,e:e.e,t:e.n+' : '+m+' '+t,sub:cap(inDays(d))+(e.ex?' · exemple':''),lv:tdLv(d),d,act:'t_ev:'+e.id+':'+xt});if(g)q('g',g>1?'cadeaux à acheter':'cadeau à acheter',g,'cad');if(l)q('l',l>1?'choses à prévoir':'chose à prévoir',l,'lst')});S.xe=xe;return O};
 function tdAll(){const O=S.tk.filter(x=>!x.ok&&tdMine(x)).map(x=>({k:'tk'+x.id,tk:x.id,t:x.t,sub:[x.d?(tdN(x.d)<0?'Prévu le '+dfr(x.d):tdN(x.d)===0?'':cap(inDays(x.d))):'Sans date',x.rep==='w'?'chaque semaine':x.rep==='m'?'chaque mois':'',x.by!==S.who&&S.P[x.by]?'demandé par '+P(x.by).n:''].filter(Boolean).join(' · '),w:x.who.filter(w=>w!==S.who),lv:tdLv(x.d),d:x.d,act:'t_ed:'+x.id}));
- if(isChild())return O;miMine().forEach(m=>O.push({k:'mi'+m.id,e:'✉️',t:m.r.n+' : '+{rdv:'rendez-vous à ajouter',fac:'facture à noter',todo:'tâche à créer'}[m.r.ac],sub:m.ob,lv:1,d:TODAY,act:'mw_m:'+m.id}));const A=isAdm(),H=(S.hide||{})[S.who]||{},ok=b=>A||!H[b];
+ if(isChild())return O;miMine().forEach(m=>O.push({k:'mi'+m.id,e:'✉️',t:m.r.n+' : '+(m.doc?{rdv:'',fac:'document à ranger',todo:''}:{rdv:'rendez-vous à ajouter',fac:'facture à noter',todo:'tâche à créer'})[m.r.ac],sub:m.ob,lv:1,d:TODAY,act:'mw_m:'+m.id}));const A=isAdm(),H=(S.hide||{})[S.who]||{},ok=b=>A||!H[b];
  if(S.pending&&ok('courses'))O.push({k:'tic',e:'🧾',t:'Ticket '+S.pending.s+' à classer',sub:eur(S.pending.a)+' · '+dfr(S.pending.d),lv:tdLv(S.pending.d),d:S.pending.d,act:'t_tic'});
  if(A)kids().forEach(id=>{const L=kidWith(id,()=>kidPend());if(L.length)O.push({k:'kid'+id,av:id,t:P(id).n+' : '+L.length+(L.length>1?' dates':' date')+' à confirmer',sub:'C’est fait, ou pas eu lieu ?',lv:0,d:L[0].d||'2026-01-01',act:'kid:'+id})});
  if(ok('cars'))active().forEach(v=>{const L=vAl(v);[[3,0,'dépassé'],[2,3,'à contrôler']].forEach(([q,lv,w])=>{const M=L.filter(x=>x.lv===q);if(M.length)O.push({k:'car'+v.id+q,car:v,t:vname(v)+' : '+M.length+' '+w+(q===3&&M.length>1?'s':''),sub:M.map(x=>x.l).join(', '),lv,d:lv?addD(TODAY,40):'2026-06-01',act:'vtodo:'+v.id})})});
@@ -1669,7 +1669,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
 S.mbs=[];
 S.cx={};
 SYC.off=['#8f88a6','Pas branchée'];
-const cx=k=>S.cx[k]||(S.cx[k]={}),cxOff=k=>!!S.cx[k]?.off,cxOk=k=>!cxOff(k)&&syState(k)!=='ko',cxMail=k=>SY[k].i==='mail',cxFrom=k=>k==='u'?S.mails:cx(k).from||(cx(k).from=[]),cxLb=a=>a.includes('@')?a:'Toutes les adresses en '+a;
+const cx=k=>S.cx[k]||(S.cx[k]={}),cxOff=k=>!!S.cx[k]?.off,cxOk=k=>!cxOff(k)&&syState(k)!=='ko',cxMail=k=>SY[k].i==='mail',cxFrom=k=>k==='u'?S.mails:cx(k).from||(cx(k).from=({sidesup:['adv-sidesup@cristal-union.fr'],edf:['info.particuliers@edf.fr'],macif:['macif.fr'],natx:['interepargne.natixis.com']}[k]||[]).slice()),cxLb=a=>a.includes('@')?a:'Toutes les adresses en '+a;
 const cxSw=(on,l,a)=>`<button class="sw ${on?'on':''}" style="min-height:48px" data-a="${a}" aria-pressed="${!!on}"><span>${l}</span><b></b></button>`;
 const cxRow=(k,i)=>{const q=syState(k),st=SYC[q];return `<button class="row" style="width:100%;text-align:left;gap:12px;min-height:56px;border-top:1px solid #f0e6d3" data-a="m_sy:${k}"><span style="width:32px;display:flex;justify-content:center;flex:none">${syIco(SY[k].i,26)}</span><span style="flex:1;min-width:0;line-height:1.3"><b>${SY[k].n}</b><br><span style="font-size:13px;font-weight:800;color:${st[0]}">${q==='ko'?'⚠ ':'● '}${st[1]}</span></span><b aria-hidden="true">›</b></button>`};
 
@@ -1793,7 +1793,7 @@ function mwSheet(f,ok){const me=mbx(S.who),B=[...(me?[]:[{id:S.who,n:P(S.who).n}
 
 const mwMail=r=>r.n==='Doctolib'?{ob:'Votre rendez-vous est confirmé le lundi 4 janvier 2027 à 16h30',t:'Ophtalmo',d:'2027-01-04',h:'16:30',loc:'Cabinet exemple'}:{ob:r.wd?cap(r.wd)+' (mail d’exemple)':'Mail d’exemple de '+r.n,t:r.n,d:addD(TODAY,10),h:'10:00',loc:'',a:'48,50'};
 const miMine=()=>S.mi.filter(m=>m.who.includes(S.who));
-function mwIn(f){const m=S.mi.find(x=>x.id===f.id);if(!m)return'';const r=m.r,L=[['De',r.from[0]?cxLb(r.from[0]).replace('Toutes les adresses en ','…@'):r.n],['Objet',m.ob],['Boîte',mwBx(r.bx).n],...(r.ac==='rdv'?[['Date',cap(WD[dW(m.d)])+' '+mdfr(m.d)+', '+hh(m.h)],['Lieu',m.loc]]:r.ac==='fac'?[['Montant',m.a+' €'],['Date',mdfr(TODAY)]]:[])].filter(x=>x[1]);return `<h2>✉️ ${esc(r.n)}</h2><div class="card" style="flex:none">${L.map(([a,b],i)=>`<div class="row" style="gap:10px;min-height:40px;${i?'border-top:1px solid #f0e6d3':''}"><span class="sm" style="width:66px;flex:none">${a}</span><b style="flex:1;overflow-wrap:anywhere;line-height:1.3">${esc(b)}</b></div>`).join('')}</div><button class="main" style="flex:none" data-a="mw_g:${m.id}">${{rdv:'Voir le rendez-vous à ajouter',fac:'Voir la facture à noter',todo:'Voir la tâche à créer'}[r.ac]}</button><button style="min-height:46px;color:#b3261e;flex:none" data-a="mw_k:${m.id}">Ignorer ce mail</button><div class="demo">Démo : mail inventé.</div>`}
+function mwIn(f){const m=S.mi.find(x=>x.id===f.id);if(!m)return'';const r=m.r,L=[['De',r.from[0]?cxLb(r.from[0]).replace('Toutes les adresses en ','…@'):r.n],['Objet',m.ob],['Boîte',mwBx(r.bx).n],...(r.ac==='rdv'?[['Date',cap(WD[dW(m.d)])+' '+mdfr(m.d)+', '+hh(m.h)],['Lieu',m.loc]]:r.ac==='fac'?[['Montant',m.a+' €'],['Date',mdfr(TODAY)]]:[])].filter(x=>x[1]);return `<h2>✉️ ${esc(r.n)}</h2><div class="card" style="flex:none">${L.map(([a,b],i)=>`<div class="row" style="gap:10px;min-height:40px;${i?'border-top:1px solid #f0e6d3':''}"><span class="sm" style="width:66px;flex:none">${a}</span><b style="flex:1;overflow-wrap:anywhere;line-height:1.3">${esc(b)}</b></div>`).join('')}</div><button class="main" style="flex:none" data-a="mw_g:${m.id}">${{rdv:'Voir le rendez-vous à ajouter',fac:'Voir la facture à noter',todo:'Voir la tâche à créer'}[r.ac]}</button><button style="min-height:46px;color:#b3261e;flex:none" data-a="mw_k:${m.id}">Ignorer ce mail</button>`}
 function mwOpen(m){const r=m.r,q=r.q;S.miP=m.id;
  if(r.ac==='rdv'){S.f={k:'',ty:q==='sante'?'sante':'rdv',t:m.t,d:m.d,h:m.h,h2:'',day:0,loc:m.loc,who:[r.bx].filter(w=>S.P[w]),rem:'1',note:'Reçu par mail : '+r.n,to:q==='sante'?'app':'fam',y0:0,src:LF[q].n,e:'',rec:0,fiche:1,wk:0};S.sheet='ag'}
  else if(r.ac==='todo'){S.f={id:0,t:r.tt||m.ob,who:[...r.who],d:'',rep:'0',note:'Mail de '+r.n+' : '+m.ob,ag:0};S.sheet='t_e'}
@@ -2150,7 +2150,7 @@ function prAct(a,v,w,f,N,op,c){const P_=id=>S.prl.find(p=>p.id===id);
 
 S.aus={p2:0};S.auv='evo';S.auc='';
 
-const INFL={2012:2,2013:.9,2014:.5,2015:0,2016:.2,2017:1,2018:1.8,2019:1.1,2020:.5,2021:1.6,2022:5.2,2023:4.9,2024:2,2025:.9,2026:2.2},INFP=2026;
+const INFL={2012:2,2013:.9,2014:.5,2015:0,2016:.2,2017:1,2018:1.8,2019:1.1,2020:.5,2021:1.6,2022:5.2,2023:4.9,2024:2,2025:.9,2026:2.2};let INFP=2026;
 
 SY.insee={i:'idx',n:'Insee, inflation',w:'Hausse des prix, chaque mois',f:'Une fois par mois, à la mi-mois',l:'',t:'',ko:'L’Insee ne répond plus',fix:'Réessayer',set:'cx_gs:fin'};SYW['n_open:augm']=['insee'];
 const 
@@ -2715,7 +2715,7 @@ function lbA(l,re,bad){const O=[];re.lastIndex=0;let m;while((m=re.exec(l))){if(
 /* ===== synchronisation : l'état S est découpé en fiches « collection|identifiant » ===== */
 const CKA=['tickets','vlog','fuel','vplan','todo','events','gifts','meals','buys','mlog','hl','tk','epc','epo','epd','prl','ag','bd','liste','slists','veh','asr','fpo','fbl','fams','mw','mi','mbs','prm','epm','pq','cdc','hst'],
 CKD=['P','done','cal','lists','conv','guests','fcr','hsh','docs','ekw','eur','ekj','td','tz','dgone','ray','agh','hide','gag','nob','ord','res0','cx','cst'],
-CKB=['types','el','em','gs','bin','fsc','fbh','fbk','f50','fai','fbd','prs','aus','aup','apn','asT','asF','av','mails','shmsg'],CKO=['fbl','veh','slists','epc','asr','epo','fpo'];
+CKB=['types','el','em','gs','bin','fsc','fbh','fbk','f50','fai','fbd','prs','aus','aup','apn','asT','asF','av','mails','shmsg','box','infl','sal2'],CKO=['fbl','veh','slists','epc','asr','epo','fpo'];
 const ckId=(c,x)=>c==='hst'?x.i:x.id;
 function ckCanon(s){const O={},J=JSON.stringify;CKA.forEach(c=>{const L=s[c];if(!Array.isArray(L))return;L.forEach(x=>{if(ckId(c,x)==null)x.id=CK.id();O[c+'|'+ckId(c,x)]=J(x)});if(CKO.includes(c)&&L.length)O['ord_|'+c]=J(L.map(x=>x.id))});
  CKD.forEach(c=>{const o=s[c];if(o&&typeof o==='object')Object.keys(o).forEach(k=>{if(o[k]!==undefined)O[c+'|'+k]=J(o[k])})});
@@ -2754,10 +2754,29 @@ async function ckSync(force){if(!CK.who||CK.demo){if(CK.demo){Object.assign(CK.b
  CK.rev=r.rev;ckSaveB();ckSaveQ();if(r.devs)S.devs=r.devs;ckDocs();ckSy();
  if(reload&&!Object.keys(CK.q).length&&!S.sheet){location.reload();return}
  if(ch){H_sn=null;const f=document.activeElement;if(!S.sheet&&!(f&&/INPUT|TEXTAREA|SELECT/.test(f.tagName))&&!document.getElementById('viewer')&&!document.getElementById('scan')){const y=scrollY;render();scrollTo(0,y)}}
- if(ks.length&&!Object.keys(CK.q).length){ckShow=Date.now()+2500;setTimeout(ckNet,2600)}ckNet();if(Object.keys(CK.q).length||ckRe){ckRe=0;setTimeout(ckSync,300)}ckUp()}
+ if(ks.length&&!Object.keys(CK.q).length){ckShow=Date.now()+2500;setTimeout(ckNet,2600)}ckAuto();ckNet();if(Object.keys(CK.q).length||ckRe){ckRe=0;setTimeout(ckSync,300)}ckUp()}
 function ckNet(){const el=document.getElementById('net');const n=Object.keys(CK.q).length;S.pend=n;if(!el)return;const off=S.off||!navigator.onLine,txt=off?'Hors ligne'+(n?' · '+n+' en attente':''):Date.now()<ckShow?'✓ Enregistré':n?'Envoi…':'';el.innerHTML=(txt?`<span>${txt}</span>`:'')+`<i style="background:${off?'#e5484d':'#1f9d55'}"></i>`;el.setAttribute('aria-label',off?'Hors ligne':'En ligne')}
 /* état des connexions, donné par le script */
-function ckSy(){Object.entries(S.cst||{}).forEach(([k,o])=>{if(SY[k]){SY[k].l=o.l||'—';SY[k].t=o.t||'Rien reçu';S.sync[k]=o.d||'—'}});Object.keys(SY).forEach(k=>{if(!S.cst?.[k]){SY[k].l='—';SY[k].t='Pas encore branchée';S.sync[k]='jamais'}});S.pending=S.pq?.[0]||null;ckPid=S.pending?.id||0}
+function ckSy(){Object.entries(S.cst||{}).forEach(([k,o])=>{if(SY[k]){SY[k].l=o.l||'—';SY[k].t=o.t||'Rien reçu';S.sync[k]=o.d||'—'}});Object.keys(SY).forEach(k=>{if(!S.cst?.[k]){SY[k].l='—';SY[k].t='Pas encore branchée';S.sync[k]='jamais'}});S.pending=S.pq?.[0]||null;ckPid=S.pending?.id||0;
+ if(S.box&&S.P.p1){const b=S.mbs.find(x=>x.id==='p1');if(!b)S.mbs=[{id:'p1',n:S.P.p1.n,m:S.box,st:'ok'},...S.mbs];else if(b.m!==S.box||b.st!=='ok')Object.assign(b,{m:S.box,st:'ok'})}
+ if(S.infl?.y){Object.entries(S.infl.y).forEach(([y,v])=>INFL[y]=v);INFP=S.infl.p||0}}
+/* connexions : ce qui marche, ce qui se branche dans le Sheet, ce qui viendra */
+const CKW={bank:1,coin:1,boiler:1},CKS={linky:'Brancher le compteur Linky',cdc:'Brancher CdC Manager et CdC Finance',cdcf:'Brancher CdC Manager et CdC Finance'};
+{const c0=cxCard,s0=sySheet,st0=syState,f0=fReal,o0=mwOpen;
+cxCard=k=>{const o=SY[k],non=!S.cst?.[k];if(CK.demo||!(non&&(CKW[k]||CKS[k])))return ckBox(c0(k),k);
+ return`<div class="card" style="flex:none"><div class="row" style="gap:10px;min-height:52px"><span style="opacity:.55;display:flex">${syIco(o.i,28)}</span><span style="flex:1;line-height:1.3"><b>${o.n}</b><br><span style="font-size:13px;font-weight:800;color:#8a4b00">${CKW[k]?'Dans une prochaine version':'À brancher'}</span></span></div><div class="sm">${CKW[k]?'Pour l’instant, rien n’arrive tout seul : tu notes à la main.':'Sur ordinateur, dans le Google Sheet : menu « Chez K » › « '+CKS[k]+' ».'}</div></div>`};
+sySheet=f=>{const k=f.k,o=SY[k];if(!CK.demo&&o&&!S.cst?.[k]&&(CKW[k]||CKS[k]))return`<h2>${o.n}</h2>${cxCard(k)}`;return s0(f)};
+fReal=()=>{const O=f0(),x=S.fbl.find(b=>b.id==='sal'),z=S.sal2;if(x&&z?.a&&S.cst?.cdcf&&!S.cx.cdcf?.off&&Math.abs((x.p.p2||0)-z.a)>=1){const o={id:'sal',p:{...x.p,p2:z.a},t:'CdC Finance, salaire de '+MNL[+z.m.slice(5)-1]};if(S.fbk.sal!==fT(o))O.unshift(o)}return O};
+mwOpen=m=>m.doc?ckMailDoc(m):o0(m)}
+/* la boîte lue est affichée en clair ; les autres boîtes viendront plus tard */
+function ckBox(h,k){if(CK.demo||SY[k].i!=='mail'||cxOff(k)||!isAdm())return h;const a=h.indexOf('Boîtes lues</div>'),b=h.indexOf('Adresses surveillées');if(a<0||b<0)return h;const e=h.lastIndexOf('<div',b);return h.slice(0,a)+`Boîte lue</div><div class="row" style="gap:10px;min-height:48px">${S.box?`${av('p1',34)}<b style="flex:1;overflow-wrap:anywhere;font-size:14.5px">${esc(S.box)}</b><span style="color:#1f7a45;font-weight:800">✓</span>`:'<span class="sm">Gmail du compte qui a installé l’appli</span>'}</div>\n`+h.slice(e)}
+/* documents reçus par mail */
+async function ckMailDoc(m){let f;try{f=await wait(ckFile(m.doc),'Ouverture…')}catch(e){return toast('Document introuvable, vérifie le réseau')}
+ S.miP=0;if(m.r.q==='asr'){S.f={};S.sheet='n_i'}else{S.f={id:0,t:'gran',d:m.d,a:'',q:'',p:'',l:'SIDESUP',kwh:'',m3:''};S.sheet='m_sheet'}
+ await docTake([f]);S.miP=m.id;render()}
+let ckAu=0;async function ckAuto(){if(ckAu||CK.demo||isChild()||S.sheet)return;const L=S.mi.filter(m=>m.auto&&m.doc&&!m.ko&&m.r.q==='chauf');if(!L.length)return;ckAu=1;
+ for(const m of L){try{ckDocs();const r=pdfParse((await rdRead(await ckFile(m.doc))).L,'gran'),A=num(r.a),Q=num(r.q);if(r.t!=='gran'||!(A>0)||!(Q>0)||!r.d)throw Error('illisible');if(!S.mlog.some(x=>x.t==='gran'&&x.d===r.d&&Math.abs(x.a-A)<.02))S.mlog.push({id:m.id,t:'gran',d:r.d,a:A,q:Q,p:Math.round(A/Q),l:'SIDESUP',doc:m.doc});S.mi=S.mi.filter(x=>x.id!==m.id);toast('Facture de granulés rangée : '+eur(A))}catch(e){const x=S.mi.find(q=>q.id===m.id);if(x)x.ko=1}}
+ ckAu=0;ckDirty();if(!S.sheet)render()}
 /* pages et graphiques encore vides */
 const ckVide='<div class="card sm" style="flex:none;text-align:center;padding:26px 16px">Rien à afficher pour l’instant.</div>';
 function ckV(k){try{return(V[k]||V.home)()}catch(e){console.warn('page',k,e.message);return head('Rien pour l’instant','#fff0b8')+`<div class="pad">${ckVide}</div>`+homeNav()}}
