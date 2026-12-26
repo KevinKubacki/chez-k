@@ -486,13 +486,13 @@ function lsheet(k,f,ok){
   if(c.main)return `<h2>Courses terminées ?</h2><div class="card">✅ <b>${d} pris</b> : retiré${s(d)} de la liste.<br>⬜ <b>${t} non pris</b> : ${t>1?'restent':'reste'} pour la prochaine fois.</div>${ok('l_fin:keep','Terminer')}<button style="flex:none;min-height:40px;color:#c0392b" data-a="l_fin:all">Tout effacer, repartir à zéro</button>`;
   return `<h2>Terminer « ${esc(c.n)} » ?</h2><div class="card">✅ <b>${d} pris</b><br>⬜ <b>${t} non pris</b><br><span class="sm">La liste passe dans « Terminées », réutilisable plus tard.</span></div>${ok('l_fin:arch','Terminer la liste')}${t?`<button class="chip" style="flex:none;min-height:44px" data-a="l_fin:move">Terminer et reporter ${t>1?'les '+t+' non pris':'l’article non pris'} dans « ${esc(L_lists()[0].n)} »</button>`:''}`}
  if(k==='l_item')return `<h2>${f.id?'Modifier':'Nouvel article'}</h2>${inp('l','Quoi ?')}${inp('q','Quantité (facultatif : 2, 500 g, 1 pack…)')}${f.id?`<span class="sm">Rayon</span><div style="display:flex;flex-wrap:wrap;gap:6px">${RAY.map(([r,n])=>`<button class="chip" style="${rayIt(f)===r?'background:#2b2240;color:#fff':''}" data-a="l_ray:${r}">${n}</button>`).join('')}</div>`:''}${ok('l_save','Enregistrer')}${f.id?'<button style="color:#c0392b;flex:none" data-a="l_del">Supprimer</button>':ok('l_save:more','Enregistrer et en ajouter un autre')}`;
- if(k==='l_prompt')return `<h2>Prompt pour la photo</h2><div class="sm">Appuie longuement pour le copier.</div><textarea rows="6" readonly aria-label="Prompt" style="width:100%;font:inherit;border-radius:14px;padding:10px;box-sizing:border-box">${esc(L_PROMPT)}</textarea>`;
+ if(k==='l_dup')return lDup(f,ok);if(k==='l_prompt')return `<h2>Prompt pour la photo</h2><div class="sm">Appuie longuement pour le copier.</div><textarea rows="6" readonly aria-label="Prompt" style="width:100%;font:inherit;border-radius:14px;padding:10px;box-sizing:border-box">${esc(L_PROMPT)}</textarea>`;
  if(k==='l_photos'){const n=(f.p||[]).length;return `<h2>Tes photos</h2>${L_thumbs(f.p||[])}${n?ok('l_ocr',`Lire ${n} photo${n>1?'s':''}`):'<div class="sm">Touche + pour choisir des photos.</div>'}<div class="sm">Le texte imprimé se lit bien, l’écriture à la main beaucoup moins : vérifie la liste. Tu peux aussi copier le prompt et coller le résultat d’une IA.</div>`}
  if(k==='l_ask'){const x=L_all().find(x=>x.id===f.ids[0]);return `<h2>Dans quel rayon ?</h2><div class="card" style="text-align:center;font-weight:800;font-size:18px">${esc(x.l)}</div><div style="display:flex;flex-wrap:wrap;gap:6px">${RAY.map(([r,n])=>`<button class="chip" data-a="l_put:${r}">${n}</button>`).join('')}</div>${f.ids.length>1?`<div class="sm">Encore ${f.ids.length-1} à classer ensuite.</div>`:''}`}
  if(k==='l_text')return `<h2>Coller un texte</h2><div class="sm">Une ligne par article. Quantité après une barre : Lait | 2</div><textarea data-f="t" rows="8" aria-label="Texte à découper" style="width:100%;font:inherit;border-radius:14px;padding:10px;box-sizing:border-box">${esc(f.t||'')}</textarea>${ok('l_split','Découper en articles')}`;
  return `<h2>À vérifier</h2>${f.photo?`${f.p&&f.p.length?L_thumbs(f.p):''}`:''}<div class="sm">Corrige, ajoute une quantité ou retire une ligne.</div>${f.r.map((x,i)=>`<div class="row" style="gap:6px;flex:none"><input data-lr="${i}" data-lk="l" value="${esc(x.l)}" aria-label="Article" style="flex:1;min-width:0"><input data-lr="${i}" data-lk="q" value="${esc(x.q)}" placeholder="qté" aria-label="Quantité" style="width:62px;flex:none"><button style="min-width:34px;flex:none" aria-label="Retirer ${esc(x.l)}" data-a="l_drop:${i}">✕</button></div>`).join('')}${ok('l_add',`Ajouter ${f.r.length} article${f.r.length>1?'s':''}`)}`}
 document.addEventListener('input',e=>{const i=e.target.dataset.lr;if(i!=null)S.f.r[+i][e.target.dataset.lk]=e.target.value});
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const [a,v]=b.dataset.a.split(':');if(!a.startsWith('l_'))return;const L=L_all(),f=S.f,cur=L_cur().id,open=(s,o)=>{S.f=o;S.sheet=s},nid=()=>S.lid=(S.lid||0)+1;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const [a,v]=b.dataset.a.split(':');if(!a.startsWith('l_'))return;const L=L_all(),f=S.f,cur=L_cur().id,open=(s,o)=>{S.f=o;S.sheet=s},nid=()=>CK.id();
  if(a==='l_new')open('l_item',{l:'',q:''});
  if(a==='l_ed')open('l_item',{...L.find(x=>x.id===+v)});
  if(a==='l_ok'){const x=L.find(x=>x.id===+v);x.ok=x.ok?0:1}
@@ -500,13 +500,13 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a==='l_newlist')open('l_set',{n:'',hid:0});
  if(a==='l_set')open('l_set',{...L_lists().find(l=>l.id===+v)});
  if(a==='l_sw'&&isAdm())f.hid=f.hid?0:1;
- if(a==='l_lsave'){const n=(f.n||'').trim();if(!n)return toast('Donne un nom à la liste');if(f.id){Object.assign(L_lists().find(l=>l.id===f.id),{n,hid:f.hid?1:0})}else{const id=Math.max(...L_lists().map(l=>l.id))+1;S.slists.push({id,n,hid:f.hid?1:0});S.cur=id;S.view='liste'}S.sheet=null}
+ if(a==='l_lsave'){const n=(f.n||'').trim();if(!n)return toast('Donne un nom à la liste');if(f.id){Object.assign(L_lists().find(l=>l.id===f.id),{n,hid:f.hid?1:0})}else{const id=CK.id();S.slists.push({id,n,hid:f.hid?1:0});S.cur=id;S.view='liste'}S.sheet=null}
  if(a==='l_ldel'){if(!f.sure)f.sure=1;else{S.slists=L_lists().filter(l=>l.id!==f.id);S.liste=L.filter(x=>x.L!==f.id);S.cur=1;S.view='lists';S.sheet=null;toast('Liste supprimée')}}
  if(a==='l_end')open('l_end',{});
  if(a==='l_fin'){if(v==='keep'){S.liste=L.filter(x=>x.L!==cur||!x.ok);toast('Courses terminées')}if(v==='all'){S.liste=L.filter(x=>x.L!==cur);toast('Liste remise à zéro')}
   if(v==='arch'||v==='move'){if(v==='move')L.forEach(x=>{if(x.L===cur&&!x.ok)x.L=1});L_cur().done='terminée le '+TODAY.split('-').reverse().join('/');S.view='lists';toast('Liste terminée')}S.sheet=null}
  if(a==='l_reuse'){const l=L_lists().find(l=>l.id===+v);delete l.done;L.forEach(x=>{if(x.L===l.id)x.ok=0});S.cur=l.id;S.view='liste'}
- if(a==='l_save'){const l=(f.l||'').trim();if(!l)return toast('Écris un article');const q=(f.q||'').trim();if(f.id){Object.assign(L.find(x=>x.id===f.id),{l,q,r:f.r||''});if(f.r)R_learn(l,f.r)}else{const id=nid();L.push({id,l,q,ok:0,L:cur});if(rayOf(l)==='aut'){open('l_ask',{ids:[id],more:v==='more'});return render()}}if(v==='more'){S.f={l:'',q:''};toast('Ajouté')}else S.sheet=null}
+ if(a==='l_save'){const l=(f.l||'').trim();if(!l)return toast('Écris un article');const q=(f.q||'').trim();if(f.id){Object.assign(L.find(x=>x.id===f.id),{l,q,r:f.r||''});if(f.r)R_learn(l,f.r)}else{lPut([{l,q}],v==='more');return render()}S.sheet=null}
  if(a==='l_del'){S.liste=L.filter(x=>x.id!==f.id);S.sheet=null}
  if(a==='l_photo')open('l_photos',{p:S.sheet==='l_check'?f.p||[]:[]});
  if(a==='l_paste')open('l_text',{t:''});
@@ -518,7 +518,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a==='l_prompt'){const no=()=>{open('l_prompt',{});render()};try{navigator.clipboard.writeText(L_PROMPT).then(()=>toast('Prompt copié'),no)}catch(_){no()}}
  if(a==='l_read')open('l_check',{photo:1,p:S.sheet==='l_photos'?f.p||[]:[],r:[]});
  if(a==='l_drop')f.r.splice(+v,1);
- if(a==='l_add'){let n=0;const ask=[];f.r.forEach(x=>{const l=x.l.trim();if(l&&!L.some(y=>y.L===cur&&!y.ok&&y.l.toLowerCase()===l.toLowerCase())){const id=nid();L.push({id,l,q:x.q.trim(),ok:0,L:cur});if(rayOf(l)==='aut')ask.push(id);n++}});S.sheet=null;const d=f.r.length-n;toast(n+' article'+(n>1?'s':'')+' ajouté'+(n>1?'s':'')+(d>0?' · '+d+' déjà notés':''));if(ask.length)open('l_ask',{ids:ask})}
+ if(a==='l_add')lPut(f.r,0);if(a==='l_dm'||a==='l_dall'||a==='l_dok')lDo(a,v);
  render()});
 
 
@@ -2498,7 +2498,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a==='unsell'){delete vh(S.cv).sold}
  if(['perm','see','e_ed'].includes(a)&&S.view==='reglages'&&P(S.zo)?.child){const c0=kidId();kidUse(S.zo);if(a==='perm')S.perm[v]=S.perm[v]?0:1;else{const c=cat(v);if(a==='see')c.see=c.see?0:1;else c.ed=(c.ed??(c.id==='ca'?0:1))===1?0:1}kidUse(c0)}
  else if(a==='perm')S.perm[v]=S.perm[v]?0:1;
- if(a==='psave'){if(!f.n.trim())return toast('Indique un prénom');const o=avObj(f.av),ch=o.a==='c'?1:0,N=f.n.trim();if(f.id){Object.assign(P(f.id),{n:N,av:o,c:light(o.top),avm:1});S.sheet=null}else{const id='p'+(++S.n);S.P[id]={n:N,c:light(o.top),av:o,avm:1,child:ch,...(ch&&!+f.app?{noapp:1}:{})};S.sheet=null;if(ch){kidUse(id);render();toast(N+' est ajouté');return go('kid')}(S.rst||(S.rst={}))[id]='new';toast(N+' choisira son code à sa première connexion')}}
+ if(a==='psave'){if(!f.n.trim())return toast('Indique un prénom');const o=avObj(f.av),ch=o.a==='c'?1:0,N=f.n.trim();if(f.id){Object.assign(P(f.id),{n:N,av:o,c:light(o.top),avm:1});S.sheet=null}else{const id=pNew();S.P[id]={n:N,c:light(o.top),av:o,avm:1,child:ch,...(ch&&!+f.app?{noapp:1}:{})};S.sheet=null;if(ch){kidUse(id);render();toast(N+' est ajouté');return go('kid')}(S.rst||(S.rst={}))[id]='new';toast(N+' choisira son code à sa première connexion')}}
  if(a==='k_add'){S.f={n:'',av:{...avObj(8)},app:0};S.f.av.a='c';S.sheet='prof'}
  if(a==='k_prof'){S.f={id:v,n:P(v).n,av:{...avObj(P(v).av)}};S.sheet='prof'}
  if(a==='k_go'){S.bc=GRP(v);if(S.ktab!=='bilan')S.ktab='plan';return go('kid')}
@@ -3153,5 +3153,24 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
 function tkSave(f,o,upd){const X=f.doc?{doc:f.doc,...(f.tn?{tn:f.tn}:{}),...(f.ts?{ts:f.ts}:{})}:{};if(tkMulti(f)){f.tk.forEach((x,i)=>upd(S.buys,{...o,id:i===0&&f.id||CK.id(),l:x.l.trim(),a:num(x.a),...X,...(x.t?{tl:[x.t]}:{})}));toast(f.tk.length+' dépenses ajoutées, même ticket');return}
  const tl=f.tk?f.tk.filter(x=>x.t).map(x=>x.t):f.tl;upd(S.buys,{...o,...X,...(f.doc&&tl&&tl.length?{tl}:{})})}
 {const d0=docTake;docTake=async(F,redo,ex)=>S.sheet==='xb'?tkTake(F,redo):d0(F,redo,ex)}
+
+/* ===== listes de courses : ajouts sûrs à plusieurs, doublons (V1.07) ===== */
+const lKey=l=>R_key(l)||String(l).trim().toLowerCase();
+function lQ(a,b){const P=s=>{s=String(s||'').trim();if(!s)return[1,''];const m=s.match(/^(\d+(?:[.,]\d+)?)\s*(.*)$/);return m?[+m[1].replace(',','.'),m[2].trim()]:null},x=P(a),y=P(b),u=s=>s.toLowerCase().replace(/^x$/,'').replace(/^grammes?$/,'g').replace(/^litres?$/,'l').replace(/(\w{3,})s$/,'$1'),F=n=>String(Math.round(n*1000)/1000).replace('.',','),W={g:['g',1],kg:['g',1000],ml:['ml',1],cl:['ml',10],l:['ml',1000]};
+ if(x&&y){const p=u(x[1]),q=u(y[1]);if(p===q){const n=x[0]+y[0];if(W[p]&&W[p][1]===1&&n>=1000)return F(n/1000)+(p==='g'?' kg':' l');return F(n)+(x[1]?' '+x[1]:'')}if(W[p]&&W[q]&&W[p][0]===W[q][0]){const n=x[0]*W[p][1]+y[0]*W[q][1];return n>=1000?F(n/1000)+(W[p][0]==='g'?' kg':' l'):F(n)+' '+W[p][0]}}
+ return(String(a||'').trim()||'1')+' + '+(String(b||'').trim()||'1')}
+/* ajoute toujours en complément ; ce qui est déjà noté (et pas encore pris) est mis de côté pour être demandé */
+function lPut(items,more){const cur=L_cur().id,d=[],ask=[];let n=0;items.forEach(x=>{const l=x.l.trim(),q=(x.q||'').trim();if(!l)return;const y=L_all().find(y=>y.L===cur&&!y.ok&&lKey(y.l)===lKey(l));if(y){d.push({id:y.id,l,q,m:1});return}const id=CK.id();S.liste.push({id,l,q,ok:0,L:cur});if(rayOf(l)==='aut')ask.push(id);n++});
+ if(d.length){S.f={d,n,ask,more};S.sheet='l_dup'}else lFin(n,0,ask,more)}
+function lFin(n,k,ask,more){const t=[n?n+' article'+(n>1?'s ajoutés':' ajouté'):'',k?k+(k>1?' quantités mises à jour':' quantité mise à jour'):''].filter(Boolean).join(' · ');if(ask.length){S.f={ids:ask,more};S.sheet='l_ask'}else if(more){S.f={l:'',q:''};S.sheet='l_item'}else S.sheet=null;toast(t||'Rien à ajouter')}
+function lDup(f,ok){const A=f.d.length;return `<h2>Déjà dans la liste</h2><div class="sm">${f.n?`${f.n} article${f.n>1?'s':''} ajouté${f.n>1?'s':''}. `:''}${A>1?'Ces '+A+' articles étaient déjà notés':'Cet article était déjà noté'} : on additionne les quantités, ou on laisse comme avant ?</div>${A>2?`<div class="seg" style="flex:none"><button data-a="l_dall:1">Tout additionner</button><button data-a="l_dall:0">Tout laisser</button></div>`:''}${f.d.map((x,i)=>{const y=L_all().find(y=>y.id===x.id)||x,o=y.q||'1',s=lSum(f,i);return `<div class="card" style="flex:none"><b>${esc(y.l)}</b><div class="sm" style="margin:2px 0 8px">Déjà noté : <b>${esc(o)}</b> · en plus : <b>${esc(x.q||'1')}</b></div><div class="seg">${[[1,'Additionner : '+s],[0,'Laisser : '+o]].map(([v,l])=>`<button class="${x.m===v?'on':''}" aria-pressed="${x.m===v}" style="padding:4px 6px;font-size:14px;line-height:1.2" data-a="l_dm:${i}.${v}">${esc(l)}</button>`).join('')}</div></div>`}).join('')}${ok('l_dok','Valider')}`}
+/* un même article peut revenir deux fois dans un texte : on tient compte des additions déjà choisies au-dessus */
+function lSum(f,i){const x=f.d[i],y=L_all().find(y=>y.id===x.id)||x;let q=y.q||'1';f.d.slice(0,i).forEach(z=>{if(z.id===x.id&&z.m)q=lQ(q,z.q)});return lQ(q,x.q)}
+function lDo(a,v){const f=S.f;if(a==='l_dm'){const [i,m]=v.split('.');f.d[+i].m=+m}if(a==='l_dall')f.d.forEach(x=>x.m=+v);
+ if(a==='l_dok'){let k=0,n=f.n;f.d.forEach(x=>{if(!x.m)return;const y=L_all().find(y=>y.id===x.id);if(y){y.q=lQ(y.q,x.q);k++}else{S.liste.push({id:CK.id(),l:x.l,q:x.q,ok:0,L:L_cur().id});n++}});lFin(n,k,f.ask,f.more)}}
+/* nouveau profil : un numéro jamais utilisé */
+function pNew(){let n=6;while(S.P['p'+n])n++;return'p'+n}
+/* on quitte l'appli juste après une saisie : l'envoi part tout de suite */
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&ckReady&&!CK.demo)ckScan()});
 
 ckStart();
